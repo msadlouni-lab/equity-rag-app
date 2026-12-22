@@ -6,15 +6,14 @@ Using 2023–2024 EQAO data merged with 2021 Canada Census data (4,726 schools, 
 """
 
 import streamlit as st
-import os
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from langchain_chroma import Chroma
+from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
 import plotly.express as px
 from data_lookup import get_lowest_reading, get_equity_risk_schools, get_highest_lowincome
+from vector_store_research import load_vector_store
 
 load_dotenv()
 
@@ -45,27 +44,10 @@ def format_docs(docs):
 # ── Load RAG chain once ───────────────────────────────────────────────────────
 @st.cache_resource(show_spinner=(
     "👋 Welcome! The app is waking up and getting the school data ready. "
-    "This can take a few minutes the first time. Please keep this page open."
+    "This can take a moment. Please keep this page open."
 ))
 def load_chain():
-    # Auto-build vector store if it doesn't exist
-    if not os.path.exists("./equity_db"):
-        from langchain_community.document_loaders import CSVLoader
-        from langchain_text_splitters import RecursiveCharacterTextSplitter
-        loader = CSVLoader("research_data_clean.csv")
-        docs = loader.load()
-        splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-        chunks = splitter.split_documents(docs)
-        Chroma.from_documents(
-            chunks,
-            OpenAIEmbeddings(model="text-embedding-3-small"),
-            persist_directory="./equity_db"
-        )
-
-    vectorstore = Chroma(
-        persist_directory="./equity_db",
-        embedding_function=OpenAIEmbeddings(model="text-embedding-3-small")
-    )
+    vectorstore = load_vector_store()
     retriever = vectorstore.as_retriever(
         search_type="similarity",
         search_kwargs={"k": 8}

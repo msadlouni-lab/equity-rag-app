@@ -89,7 +89,7 @@ pip install -r requirements.txt
 # 3. Add your OpenAI API key
 echo "OPENAI_API_KEY=your-key-here" > .env
 
-# 4. Build the vector store (run once, ~2-3 minutes)
+# 4. Only if research_data_clean.csv changed: rebuild the search data
 python vector_store_research.py
 
 # 5. Launch the app
@@ -121,7 +121,8 @@ python -m streamlit run app_research.py
 equity-rag-app/
 ├── app_research.py          # Streamlit UI + routing logic
 ├── data_lookup.py           # Pandas direct lookup functions
-├── vector_store_research.py # Builds Chroma vector store
+├── vector_store_research.py # Prepares and loads the search data (Chroma)
+├── search_data.npz         # Saved embeddings, for a faster start
 ├── prepare_research_data.py # Cleans raw research data
 ├── research_data_clean.csv  # Processed dataset (3,101 schools)
 ├── requirements.txt
