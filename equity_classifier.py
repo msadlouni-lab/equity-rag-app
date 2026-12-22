@@ -92,8 +92,8 @@ rf_scores = cross_val_score(rf_pipe, X, y, cv=5, scoring='f1')
 print(f" CV F1: {rf_scores.mean():.3f} ± {rf_scores.std():.3f}")
 
 # ── Evaluation ────────────────────────────────────────────────────────────────
-# Note: CV F1 variance is high due to small minority class (6.8%)
-# Test set ROC-AUC (0.959) is the more reliable performance metric here
+# Note: CV F1 variance is high due to small minority class (6.5%)
+# Test set ROC-AUC (0.816) is the more reliable performance metric here
 print("\n📈 Random Forest — Test Set Results:")
 y_pred = rf_pipe.predict(X_test)
 y_prob = rf_pipe.predict_proba(X_test)[:, 1]

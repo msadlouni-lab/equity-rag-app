@@ -2,7 +2,7 @@
 app_research.py — Ontario Education Equity Analyser
 Built on Manal Saleh Al Adlouni's research:
 "The Impact of Socioeconomic Factors on Grade 6 Reading Achievement in Ontario"
-Using 2023–2024 EQAO data merged with 2021 Canada Census data (6,513 schools, 321 municipalities)
+Using 2023–2024 EQAO data merged with 2021 Canada Census data (4,726 schools, 321 municipalities)
 """
 
 import streamlit as st
@@ -43,11 +43,13 @@ def format_docs(docs):
     return "\n\n".join(d.page_content for d in docs)
 
 # ── Load RAG chain once ───────────────────────────────────────────────────────
-@st.cache_resource
+@st.cache_resource(show_spinner=(
+    "👋 Welcome! The app is waking up and getting the school data ready. "
+    "This can take a few minutes the first time. Please keep this page open."
+))
 def load_chain():
     # Auto-build vector store if it doesn't exist
     if not os.path.exists("./equity_db"):
-        st.info("🔨 Building vector store for first time — takes ~2 minutes...")
         from langchain_community.document_loaders import CSVLoader
         from langchain_text_splitters import RecursiveCharacterTextSplitter
         loader = CSVLoader("research_data_clean.csv")
@@ -59,7 +61,6 @@ def load_chain():
             OpenAIEmbeddings(model="text-embedding-3-small"),
             persist_directory="./equity_db"
         )
-        st.success("✅ Vector store built successfully!")
 
     vectorstore = Chroma(
         persist_directory="./equity_db",
@@ -74,20 +75,22 @@ def load_chain():
 You are an educational equity analyst assistant for Ontario school boards.
 You are powered by original research on Grade 6 reading achievement across Ontario,
 combining 2023-2024 EQAO school performance data with 2021 Canada Census data
-covering 6,513 schools and 321 municipalities.
+covering 4,726 schools and 321 municipalities.
 
-Key research findings you can reference:
+Key research findings you can reference (from the study, June 2025, corrected December 2026):
 - Low-income rates and parental education (NoDegree) are the strongest predictors of achievement
-- Each 10 percentage point increase in low-income households = ~4.2 point drop in reading scores
-- Each 10 percentage point increase in parents without a degree = ~4.5 point drop in reading scores
-- Population density has minimal impact (r=0.05, explains only 0.2% of variance)
+- Each 10 percentage point increase in low-income households = ~4.7 point drop in reading scores
+- Each 10 percentage point increase in parents without a degree = ~3.5 point drop in reading scores
+- Correlation with reading achievement: low income r=-0.31, parents without a degree r=-0.27
+- All factors in the regression model TOGETHER explain about 13% of the variance in reading achievement (R²=0.134); never say this 13% is due to low income alone
+- Population density has minimal impact (r=0.04, explains only 0.2% of variance)
 - Provincial median Grade 6 reading achievement = 85%
 - Notable outlier municipalities: Rainy River (41.5%), Magnetawan (42%), Cobalt (47%)
 - The negative effect of low income is slightly stronger in densely populated areas
 
-Answer using ONLY the context provided below. Be specific about school names,
+Answer using ONLY the key research findings above and the context provided below. Be specific about school names,
 board names, municipalities, and scores. If comparing schools, mention actual numbers.
-If the answer is not in the context, say "I don't have that data in my research dataset."
+If the answer is not in the findings or the context, say "I don't have that data in my research dataset."
 Never make up school names, scores, or statistics.
 
 Context:
@@ -142,16 +145,17 @@ with st.sidebar:
     **Research-powered AI assistant** built on original analysis of Grade 6 reading
     achievement across Ontario.
 
-    **Dataset:** 6,513 schools · 321 municipalities
+    **Dataset:** 4,726 schools · 321 municipalities
     **Sources:** EQAO 2023–24 + Canada Census 2021
     """)
     st.divider()
     st.markdown("**📊 Key Research Findings**")
+    st.caption("From the study, corrected December 2026")
     st.markdown("""
     - Provincial median reading: **85%**
-    - Low income explains **16%** of achievement variance
-    - Strongest predictor: **low-income rate** (r = -0.33)
-    - Population density: **minimal impact** (r = 0.05)
+    - All factors together explain about **13%** of the differences between schools
+    - Strongest predictor: **low-income rate** (r = -0.31)
+    - Population density: **minimal impact** (r = 0.04)
     """)
     st.divider()
     st.markdown("**💬 Sample Questions**")
@@ -169,7 +173,7 @@ with st.sidebar:
 
 # ── Main area ─────────────────────────────────────────────────────────────────
 st.title("Ontario Education Equity Analyser")
-st.caption("Research-powered AI assistant · 6,513 schools · 321 municipalities · EQAO 2023–24 + Census 2021")
+st.caption("Research-powered AI assistant · 4,726 schools · 321 municipalities · EQAO 2023–24 + Census 2021")
 
 # ── Tabs ──────────────────────────────────────────────────────────────────────
 tab1, tab2 = st.tabs(["💬 Ask the Data", "📊 Visualisations"])
@@ -180,10 +184,14 @@ tab1, tab2 = st.tabs(["💬 Ask the Data", "📊 Visualisations"])
 with tab1:
     # Research summary metrics
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Schools Analysed", "6,513")
+    col1.metric("Schools Analysed", "4,726")
     col2.metric("Municipalities", "321")
     col3.metric("Provincial Median Reading", "85%")
-    col4.metric("Equity Risk Schools", "291")
+    col4.metric("Equity Risk Schools*", "201")
+    st.caption(
+        "\\* Additional analysis made for this app, not part of the original study: "
+        "schools where fewer than 60% of Grade 6 students met the reading standard."
+    )
     st.divider()
 
     # Session state
@@ -259,20 +267,21 @@ with tab2:
     )
     fig1.update_layout(height=450)
     st.plotly_chart(fig1, use_container_width=True)
-    st.caption("Each point is one school. Hover to see school name and board. r = -0.33 (OLS regression finding).")
+    st.caption("Each point is one school. Hover to see school name and board. r = -0.31 in the study (corrected December 2026).")
 
     # ── Chart 2: Feature Importance ─────────────────────────────────────────
     st.markdown("#### Equity Risk Classifier — Feature Importance")
+    st.caption("Additional analysis made for this app, not part of the original study.")
     feat_data = {
         'Feature': ['Grade 3 Math', 'Grade 3 Reading', 'Population Density',
                     'Low-Income Rate', 'Parents No Degree', 'Special Ed Rate'],
-        'Importance': [0.282, 0.242, 0.151, 0.126, 0.101, 0.099]
+        'Importance': [0.274, 0.244, 0.152, 0.124, 0.091, 0.114]
     }
     feat_df = pd.DataFrame(feat_data).sort_values('Importance')
     fig2 = px.bar(
         feat_df, x='Importance', y='Feature', orientation='h',
         color='Importance', color_continuous_scale='Teal',
-        title="Random Forest Feature Importance — Equity Risk Classifier (ROC-AUC: 0.959)"
+        title="Random Forest Feature Importance — Equity Risk Classifier (ROC-AUC: 0.816)"
     )
     fig2.update_layout(height=350, showlegend=False)
     st.plotly_chart(fig2, use_container_width=True)
@@ -298,6 +307,7 @@ with tab2:
 
     # ── Table: Equity Risk Schools ───────────────────────────────────────────
     st.markdown("#### Equity Risk Schools — Reading Achievement Below 60%")
+    st.caption("Additional analysis made for this app, not part of the original study.")
     risk_df = (
         df_viz[df_viz['EquityRisk'] == True][[
             'School Name', 'Board Name', 'Municipality',

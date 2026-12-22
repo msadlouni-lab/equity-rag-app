@@ -1,0 +1,11 @@
+# Secret API key: never commit
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Local files
+.venv/
+.idea/
+equity_db/
+__pycache__/
+.DS_Store

@@ -5,7 +5,12 @@ for loading into the RAG vector store.
 
 import pandas as pd
 
-df = pd.read_csv("CW1_processed_analysis_data.csv")
+# Processed data from the research repository, cloned next to this project:
+# https://github.com/msadlouni-lab/ontario-educational-equity-analysis
+df = pd.read_csv("../ontario-educational-equity-analysis/data/processed_analysis_data.csv")
+
+# The study data must list each school once
+assert df['School Number'].is_unique, "Some schools are repeated: use the corrected study data"
 
 # Keep only the columns meaningful for conversational RAG queries
 cols = [

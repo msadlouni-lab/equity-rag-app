@@ -8,7 +8,7 @@
 
 An AI-powered tool that lets Ontario school board policy makers query
 Grade 6 reading achievement data conversationally — built on original
-research covering 6,513 schools across 321 municipalities.
+research covering 4,726 schools across 321 municipalities.
 
 ## 🖥️ Demo
 
@@ -41,7 +41,7 @@ Question Router
   │   (lowest scores, highest rates, equity risk schools)
   └── Conceptual query → RAG Pipeline
           ↓
-      Chroma Vector Store (4,227 schools embedded)
+      Chroma Vector Store (3,101 schools embedded)
           ↓
       LangChain + GPT-4o-mini
           ↓
@@ -61,14 +61,14 @@ Built on original statistical research:
 in Ontario"** — Manal Saleh Al Adlouni, June 2025
 
 **Dataset:** 2023–24 EQAO school performance + 2021 Canada Census
-**Scope:** 6,513 schools · 321 municipalities · OLS regression analysis
+**Scope:** 4,726 schools · 321 municipalities · OLS regression analysis
 
-**Key findings:**
-- Low-income rates: strongest predictor (r = -0.33)
-- Parental education: second strongest (r = -0.31)
-- Each 10pp increase in low-income ≈ 4.2pt drop in reading scores
+**Key findings (study of June 2025, corrected December 2026):**
+- Low-income rates: strongest predictor (r = -0.31)
+- Parental education: second strongest (r = -0.27)
+- Each 10pp increase in low-income ≈ 4.7pt drop in reading scores
 - Population density: minimal impact (R² = 0.002)
-- Model explains 16% of achievement variance (R² = 0.157)
+- Model explains 13% of achievement variance (R² = 0.134)
 
 📄 [Full research repo](https://github.com/msadlouni-lab/ontario-educational-equity-analysis)
 
@@ -123,7 +123,7 @@ equity-rag-app/
 ├── data_lookup.py           # Pandas direct lookup functions
 ├── vector_store_research.py # Builds Chroma vector store
 ├── prepare_research_data.py # Cleans raw research data
-├── research_data_clean.csv  # Processed dataset (4,227 schools)
+├── research_data_clean.csv  # Processed dataset (3,101 schools)
 ├── requirements.txt
 └── screenshots/
     └── app_demo.png
