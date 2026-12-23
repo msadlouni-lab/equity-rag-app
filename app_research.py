@@ -29,10 +29,10 @@ st.set_page_config(
 )
 
 # Company logo at the top of the sidebar; the symbol alone shows when it is closed.
-# When https://adlounify.ca opens without a security error, add link="https://adlounify.ca".
 st.logo(
     str(ASSETS / "adlounify-logo-simple-blue.png"),
     size="large",
+    link="https://adlounify.ca",
     icon_image=str(ASSETS / "adlounify-symbol-blue.png")
 )
 
