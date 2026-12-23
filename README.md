@@ -2,7 +2,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.9+-blue)
 ![LangChain](https://img.shields.io/badge/LangChain-0.2-green)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.35-red)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.50+-red)
 ![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4o--mini-purple)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -37,8 +37,8 @@ data-grounded answers in seconds:
 User Question
     ↓
 Question Router
-  ├── Numeric query → Pandas direct lookup
-  │   (lowest scores, highest rates, equity risk schools)
+  ├── Ranking question → the AI reads what is asked (place, measure, order),
+  │   then Pandas sorts and filters the dataset itself
   └── Conceptual query → RAG Pipeline
           ↓
       Chroma Vector Store (3,101 schools embedded)
@@ -120,11 +120,13 @@ python -m streamlit run app_research.py
 ```
 equity-rag-app/
 ├── app_research.py          # Streamlit UI + routing logic
-├── data_lookup.py           # Pandas direct lookup functions
+├── data_lookup.py           # Ranking answers, sorted from the dataset
 ├── vector_store_research.py # Prepares and loads the search data (Chroma)
 ├── search_data.npz         # Saved embeddings, for a faster start
 ├── prepare_research_data.py # Cleans raw research data
 ├── research_data_clean.csv  # Processed dataset (3,101 schools)
+├── assets/                 # Adlounify logo files
+├── .streamlit/config.toml  # Adlounify colours
 ├── requirements.txt
 └── screenshots/
     └── app_demo.png

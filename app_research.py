@@ -5,6 +5,8 @@ Built on Manal Saleh Al Adlouni's research:
 Using 2023–2024 EQAO data merged with 2021 Canada Census data (4,726 schools, 321 municipalities)
 """
 
+from pathlib import Path
+
 import streamlit as st
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
@@ -12,30 +14,44 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
 import plotly.express as px
-from data_lookup import get_lowest_reading, get_equity_risk_schools, get_highest_lowincome
+from data_lookup import LOOKUP_INSTRUCTIONS, LookupRequest, answer_ranking
 from vector_store_research import load_vector_store
 
 load_dotenv()
 
 # ── Page config ──────────────────────────────────────────────────────────────
+ASSETS = Path(__file__).parent / "assets"
+
 st.set_page_config(
     page_title="Ontario Equity Analyser",
-    page_icon="🎓",
+    page_icon=str(ASSETS / "adlounify-profile-picture.png"),
     layout="wide"
 )
 
-# ── Route question function ───────────────────────────────────────────────────
+# Company logo at the top of the sidebar; the symbol alone shows when it is closed.
+# When https://adlounify.ca opens without a security error, add link="https://adlounify.ca".
+st.logo(
+    str(ASSETS / "adlounify-logo-simple-blue.png"),
+    size="large",
+    icon_image=str(ASSETS / "adlounify-symbol-blue.png")
+)
+
+# ── Ranking questions: sorted from the dataset, not written by the AI ─────────
+@st.cache_resource(show_spinner=False)
+def load_question_reader():
+    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+    return llm.with_structured_output(LookupRequest, method="function_calling")
+
 def route_question(question):
-    q = question.lower()
-    if any(w in q for w in ["lowest", "worst", "bottom", "least"]) and \
-       any(w in q for w in ["score", "reading", "achievement"]):
-        return "📊 **Lowest reading scores in your research dataset:**\n\n```\n" + get_lowest_reading() + "\n```"
-    if any(w in q for w in ["highest", "most", "top"]) and \
-       any(w in q for w in ["low income", "lowincome", "poverty"]):
-        return "📊 **Highest low-income schools:**\n\n```\n" + get_highest_lowincome() + "\n```"
-    if any(w in q for w in ["equity risk", "at risk"]):
-        return "📊 **Equity risk schools (reading < 60%):**\n\n```\n" + get_equity_risk_schools() + "\n```"
-    return None
+    """Answer a ranking question from the data, or return None for the AI to answer."""
+    try:
+        request = load_question_reader().invoke(
+            [("system", LOOKUP_INSTRUCTIONS), ("human", question)]
+        )
+        return answer_ranking(request, question) if request else None
+    except Exception as error:
+        print(f"Could not read the question as a ranking: {error}")
+        return None
 
 # ── Format docs helper ────────────────────────────────────────────────────────
 def format_docs(docs):
@@ -74,6 +90,8 @@ Answer using ONLY the key research findings above and the context provided below
 board names, municipalities, and scores. If comparing schools, mention actual numbers.
 If the answer is not in the findings or the context, say "I don't have that data in my research dataset."
 Never make up school names, scores, or statistics.
+The context holds only a few matching schools, not the full dataset. Never say that a school,
+board or municipality is the lowest, highest or only one, and never give totals based on it.
 
 Context:
 {context}
@@ -150,12 +168,13 @@ with st.sidebar:
         "Which schools improved the most over three years?",
     ]
     for q in sample_questions:
-        if st.button(q, use_container_width=True):
+        if st.button(q, width="stretch"):
             st.session_state.prefill_question = q
 
 # ── Main area ─────────────────────────────────────────────────────────────────
 st.title("Ontario Education Equity Analyser")
 st.caption("Research-powered AI assistant · 4,726 schools · 321 municipalities · EQAO 2023–24 + Census 2021")
+st.caption("**Ontario Equity Analyser by Adlounify** · Created by Manal Saleh Adlouni")
 
 # ── Tabs ──────────────────────────────────────────────────────────────────────
 tab1, tab2 = st.tabs(["💬 Ask the Data", "📊 Visualisations"])
@@ -180,38 +199,23 @@ with tab1:
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    # Handle sidebar prefill
-    if "prefill_question" in st.session_state:
-        prefill = st.session_state.pop("prefill_question")
-        st.session_state.messages.append({"role": "user", "content": prefill})
-        with st.chat_message("user"):
-            st.write(prefill)
-        with st.chat_message("assistant"):
-            with st.spinner("Analysing..."):
-                direct = route_question(prefill)
-                if direct:
-                    st.markdown(direct)
-                    response = direct
-                else:
-                    response = st.write_stream(rag_chain.stream(prefill))
-        st.session_state.messages.append({"role": "assistant", "content": response})
-
     # Display history
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
-            st.write(msg["content"])
+            st.markdown(msg["content"])
 
-    # Chat input
-    if question := st.chat_input("Ask about Ontario school equity..."):
+    # New question: typed, or from a sidebar button
+    typed = st.chat_input("Ask about Ontario school equity...")
+    question = typed or st.session_state.pop("prefill_question", None)
+    if question:
         st.session_state.messages.append({"role": "user", "content": question})
         with st.chat_message("user"):
-            st.write(question)
+            st.markdown(question)
         with st.chat_message("assistant"):
             with st.spinner("Analysing research data..."):
-                direct_answer = route_question(question)
-                if direct_answer:
-                    st.markdown(direct_answer)
-                    response = direct_answer
+                response = route_question(question)
+                if response:
+                    st.markdown(response)
                 else:
                     response = st.write_stream(rag_chain.stream(question))
         st.session_state.messages.append({"role": "assistant", "content": response})
@@ -248,7 +252,7 @@ with tab2:
         opacity=0.6
     )
     fig1.update_layout(height=450)
-    st.plotly_chart(fig1, use_container_width=True)
+    st.plotly_chart(fig1)
     st.caption("Each point is one school. Hover to see school name and board. r = -0.31 in the study (corrected December 2026).")
 
     # ── Chart 2: Feature Importance ─────────────────────────────────────────
@@ -266,7 +270,7 @@ with tab2:
         title="Random Forest Feature Importance — Equity Risk Classifier (ROC-AUC: 0.816)"
     )
     fig2.update_layout(height=350, showlegend=False)
-    st.plotly_chart(fig2, use_container_width=True)
+    st.plotly_chart(fig2)
     st.caption("Grade 3 scores rank highest — suggesting early intervention is more predictive than socioeconomic targeting alone.")
 
     # ── Chart 3: Board-level averages ────────────────────────────────────────
@@ -285,7 +289,7 @@ with tab2:
         title="15 Boards with Lowest Average Grade 6 Reading Achievement"
     )
     fig3.update_layout(height=450, showlegend=False)
-    st.plotly_chart(fig3, use_container_width=True)
+    st.plotly_chart(fig3)
 
     # ── Table: Equity Risk Schools ───────────────────────────────────────────
     st.markdown("#### Equity Risk Schools — Reading Achievement Below 60%")
@@ -303,7 +307,7 @@ with tab2:
             'NoDegree_pct': 'No Degree %'
         })
     )
-    st.dataframe(risk_df, use_container_width=True, hide_index=True)
+    st.dataframe(risk_df, width="stretch", hide_index=True)
     st.caption(f"Showing {len(risk_df)} schools with Grade 6 reading below 60%. Sortable by clicking column headers.")
 
 # ── Footer ────────────────────────────────────────────────────────────────────

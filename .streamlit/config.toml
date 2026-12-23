@@ -1,0 +1,11 @@
+# Adlounify colours. The light base keeps the blue logo readable for every visitor.
+[theme]
+base = "light"
+primaryColor = "#0B3C6F"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF3F8"
+textColor = "#13263B"
+
+[theme.sidebar]
+backgroundColor = "#FFF7E0"
+secondaryBackgroundColor = "#FFFFFF"
